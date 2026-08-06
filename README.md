@@ -24,10 +24,10 @@ test suite and CI. The UI is inspired by Vercel, GitHub, Postman and Railway.
 ## Project Overview
 
 The dashboard manages Postman-style API collections, runs test executions,
-records reports, and surfaces Docker + GitHub Actions status. The frontend
-consumes the backend's REST API through a typed service + mapper layer, so the
-UI renders **live data from PostgreSQL** — with loading, error and empty states
-throughout.
+records reports, streams application logs, and surfaces Docker + GitHub Actions
+status. The frontend consumes the backend's REST API through a typed service +
+mapper layer, so the UI renders **live data from PostgreSQL** — with loading,
+error and empty states throughout.
 
 ## Documentation
 
@@ -195,7 +195,24 @@ documents every endpoint. Key routes (base `…/api`, also mounted at `…/api/v
 | POST   | `/executions/run`    | ✅   | Run a collection           |
 | GET    | `/executions[/:id]`  | —    | Execution history          |
 | GET    | `/reports[/:id]`     | —    | Reports + details          |
+| GET    | `/logs`              | —    | Application log stream     |
 | GET    | `/docker`, `/github` | —    | Infra status (mocked)      |
+
+### Logs
+
+Every API response, login, execution and server-side error is persisted to a
+`logs` table and exposed read-only at `GET /logs`, which the **Log Viewer** page
+consumes:
+
+| Query param | Values                                            | Default |
+| ----------- | ------------------------------------------------- | ------- |
+| `type`      | `REQUEST` · `AUTH` · `EXECUTION` · `ERROR` · `SYSTEM` | all |
+| `level`     | `info` · `warn` · `error`                          | all     |
+| `page`      | positive integer                                   | `1`     |
+| `pageSize`  | positive integer (max `200`)                       | `50`    |
+
+Logs are written at runtime rather than seeded, so the viewer fills up as you
+use the app. The UI adds client-side search on top of the type/level filters.
 
 ## Running Newman
 
