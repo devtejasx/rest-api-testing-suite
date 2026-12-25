@@ -1,14 +1,16 @@
-# Frontend image build context excludes.
-node_modules
-dist
-backend
+# Shared by the frontend image (Dockerfile) and the demo API image (Dockerfile.demo).
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.md
 .git
 .github
-postman
+.vercel
+docs
 reports
-.env
-.env.*
-*.md
+backend/coverage
+backend/tests
 Dockerfile
 docker-compose.yml
 .dockerignore

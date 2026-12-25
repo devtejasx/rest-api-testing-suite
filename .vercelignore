@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.env
+.env.*
+node_modules
+dist
+docs
+reports
+backend/node_modules
+backend/dist
+backend/coverage
+backend/tests
+backend/.env
+backend/.env.*

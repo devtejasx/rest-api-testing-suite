@@ -1,0 +1,27 @@
+# ─────────────────────────────────────────────────────────────
+# Public demo: the backend with the Postman file built in, for hosts that can't
+# mount folders. See docs/DEMO.md. Run migrations and the seed before deploying;
+# leaving them out of startup lets a sleeping demo wake up faster.
+# ─────────────────────────────────────────────────────────────
+FROM node:20-bookworm-slim AS builder
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+COPY backend/package*.json ./
+RUN npm ci
+COPY backend/prisma ./prisma
+COPY backend/tsconfig.json ./
+COPY backend/src ./src
+RUN npm run build && npm prune --omit=dev
+
+FROM node:20-bookworm-slim
+WORKDIR /app
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY backend/package.json ./
+COPY postman ./postman
+ENV NODE_ENV=production PORT=8080 REPORTS_DIR=/tmp/reports
+EXPOSE 8080
+# The database may be asleep too: wait up to 15 s for it, and drop connections
+# that have been idle for a minute instead of reusing dead ones.
+CMD ["sh", "-c", "export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}&connect_timeout=15&max_idle_connection_lifetime=60\" NEWMAN_TARGET_URL=\"http://localhost:$PORT/api\"; exec node dist/server.js"]

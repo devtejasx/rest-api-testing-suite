@@ -1,0 +1,2 @@
+# Shell scripts run in Linux containers, so keep their line endings on Windows too.
+*.sh text eol=lf

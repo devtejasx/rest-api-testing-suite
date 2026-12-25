@@ -32,3 +32,6 @@ dist-ssr
 reports/*.html
 reports/*.xml
 reports/*.json
+
+# Vercel CLI
+.vercel
