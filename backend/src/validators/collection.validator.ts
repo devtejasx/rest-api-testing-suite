@@ -9,6 +9,7 @@ export const createCollectionSchema = z.object({
   description: z.string().max(500).optional().default(""),
   totalRequests: z.number().int().nonnegative().optional().default(0),
   totalTests: z.number().int().nonnegative().optional().default(0),
+  folders: z.array(z.string().min(1).max(120)).max(50).optional().default([]),
 });
 
 export const updateCollectionSchema = createCollectionSchema.partial().refine(

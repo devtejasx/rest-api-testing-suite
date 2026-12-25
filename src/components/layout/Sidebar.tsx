@@ -9,6 +9,7 @@ import {
   GaugeCircle,
   GitBranch,
   PlayCircle,
+  Plug,
   Settings,
   ScrollText,
   X,
@@ -29,6 +30,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     section: "Overview",
     items: [
       { label: "Dashboard", to: paths.dashboard, icon: GaugeCircle, end: true },
+      { label: "My APIs", to: paths.myApis, icon: Plug },
       { label: "Collections", to: paths.collections, icon: FolderGit2 },
       { label: "Test Execution", to: paths.execution, icon: PlayCircle },
       { label: "Executions", to: paths.executions, icon: Activity },

@@ -14,7 +14,7 @@ rest-api-testing-suite/
 │   ├── services/                 # axios client + api.types + mappers + *.service
 │   ├── routes/                   # router + path registry
 │   ├── types/                    # frontend domain types
-│   ├── utils/                    # formatters, constants, run simulator
+│   ├── utils/                    # formatters, constants
 │   └── lib/                      # cn() helper
 │
 ├── backend/                      # Backend (Express + Prisma)

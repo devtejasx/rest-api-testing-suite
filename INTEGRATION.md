@@ -64,5 +64,5 @@ curl http://localhost:8080/api/health
 
 Read endpoints (dashboard, collections, executions, reports, docker, github)
 are public so the dashboard works without a login screen. Write operations
-(`POST/PUT/DELETE /collections`, `POST /executions/run`) require a JWT — log in
+(`POST/PUT/DELETE /collections`, `POST /executions/run`) and `GET /logs` require a JWT — log in
 via `POST /api/auth/login` (seeded admin: `admin@rats.dev` / `Admin@12345`).

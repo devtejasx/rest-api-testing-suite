@@ -1,12 +1,13 @@
 /**
  * Prisma seed entry point. Run with `npm run seed` (which invokes
- * `prisma db seed` → `tsx prisma/seed.ts`).
+ * `prisma db seed` → `tsx prisma/seed.ts`). Only fills an empty database;
+ * `npm run seed:reset` deletes everything first.
  */
 import { seedDatabase } from "../src/seed";
 import { prisma } from "../src/prisma/client";
 import { logger } from "../src/config/logger";
 
-seedDatabase()
+seedDatabase({ reset: process.argv.includes("--reset") })
   .then(async () => {
     await prisma.$disconnect();
     process.exit(0);

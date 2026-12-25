@@ -8,7 +8,7 @@ services and handles migrations + seeding automatically.
 | Service    | Image / build            | Port  | Notes                                  |
 | ---------- | ------------------------ | ----- | -------------------------------------- |
 | `db`       | `postgres:16-alpine`     | 5432  | Health-checked; data in `pgdata` volume |
-| `backend`  | `./backend/Dockerfile`   | 8080  | Multi-stage; runs migrations + seed on boot |
+| `backend`  | `./backend/Dockerfile`   | 8080  | Multi-stage; runs migrations on boot, seeds an empty database |
 | `frontend` | `./Dockerfile` (nginx)   | 3000  | Vite build served by nginx             |
 
 ## One command
@@ -32,13 +32,14 @@ flowchart LR
 - `db` exposes a `pg_isready` health check.
 - `backend` waits for `db` to be healthy, then its entrypoint
   (`docker-entrypoint.sh`) waits for Postgres, runs `prisma migrate deploy`,
-  seeds the database, and starts the server. The backend has its own health
+  seeds the database if it is empty, and starts the server. The backend has its own health
   check hitting `/api/health`.
 - `frontend` waits for `backend` to be **healthy** before starting.
 
 ## Persistence & restart
 
-- PostgreSQL data persists in the named volume `pgdata` across restarts.
+- PostgreSQL data persists in the named volume `pgdata` across restarts. Seeding
+  never touches a database that already has data.
 - All services use `restart: unless-stopped`.
 - Reset the database (fresh migrations + seed):
 

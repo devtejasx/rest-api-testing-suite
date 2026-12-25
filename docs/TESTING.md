@@ -8,7 +8,12 @@ real HTTP responses.
 
 The collection (`postman/REST-API-Testing.postman_collection.json`) covers every
 endpoint, grouped into folders: **Health, Authentication, Collections,
-Executions, Reports, Dashboard, Docker, GitHub**.
+Trigger Run, Executions, Reports, Dashboard, Docker, GitHub, Security & Edge
+Cases**.
+
+The dashboard runs these same folders: each collection is linked to one or more
+of them. **Trigger Run** is the exception. It starts a dashboard run, so it
+belongs only to the full suite and no collection should include it.
 
 Each request carries assertions covering:
 
@@ -28,7 +33,7 @@ Requests run top-to-bottom and share state via collection variables:
 
 1. **Authentication → Login** captures the JWT into `{{jwtToken}}`.
 2. **Collections → List** captures a `{{collectionId}}`.
-3. **Executions → Run** uses that id and captures an `{{executionId}}`.
+3. **Trigger Run** runs the collection that includes **Health** (or the first one with tests linked) and captures an `{{executionId}}`.
 4. **Reports → List** captures a `{{reportId}}` for the detail request.
 
 Negative cases (invalid credentials, missing token, unknown id, invalid UUID)
@@ -51,8 +56,8 @@ Reports are written to:
 ## Latest run
 
 ```
-Requests:            23
-Assertions:          69
+Requests:            36
+Assertions:          91
 Failures:            0
 Avg response time:   ~22ms
 ```

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   ChartSkeleton,
+  EmptyState,
   ErrorState,
   MethodBadge,
   PageHeader,
@@ -63,7 +64,7 @@ export function CollectionDetailPage() {
         title={data.name}
         description={data.description}
         actions={
-          <Button onClick={() => navigate(paths.execution)}>
+          <Button onClick={() => navigate(paths.runCollection(data.id))}>
             <Play className="h-4 w-4" />
             Run Collection
           </Button>
@@ -86,6 +87,9 @@ export function CollectionDetailPage() {
 
       {/* Folder hierarchy */}
       <div className="space-y-3">
+        {data.folders.length === 0 && (
+          <EmptyState title="No tests linked" description="This collection has nothing to run yet." />
+        )}
         {data.folders.map((folder, i) => (
           <FolderBlock key={folder.id} folder={folder} defaultOpen={i === 0} index={i} />
         ))}
@@ -149,7 +153,6 @@ function FolderBlock({
             </div>
             <div>
               <h3 className="font-semibold leading-tight">{folder.name}</h3>
-              <p className="text-xs text-muted-foreground">{folder.description}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -185,7 +188,6 @@ function RequestRow({ request, last }: { request: ApiRequest; last: boolean }) {
         <span className="font-mono text-sm">{request.endpoint}</span>
         <span className="text-sm font-medium text-muted-foreground">· {request.name}</span>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">{request.description}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {request.tests.map((test, i) => (
           <span

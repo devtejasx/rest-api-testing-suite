@@ -56,7 +56,7 @@ jobs:
 
       # 6. Seed the database (ensures a deterministic dataset before tests)
       - name: Seed database
-        run: docker compose exec -T backend node dist/seed/run.js
+        run: docker compose exec -T backend node dist/seed/run.js --reset
 
       # 7. Backend is already running (started in step 3); confirm health again.
       - name: Confirm backend is serving

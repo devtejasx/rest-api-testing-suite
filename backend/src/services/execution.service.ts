@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { ExecutionStatus, Prisma } from "@prisma/client";
+import type { Collection, ExecutionStatus, Prisma } from "@prisma/client";
 import {
   executionRepository,
   type ExecutionWithGraph,
@@ -7,8 +7,10 @@ import {
 import { reportRepository } from "../repositories/report.repository";
 import { collectionRepository } from "../repositories/collection.repository";
 import { newmanService } from "./newman.service";
+import { postmanService } from "./postman.service";
 import { logService } from "./log.service";
 import { ApiError } from "../utils/ApiError";
+import { testRuns } from "../utils/testRuns";
 import { logger } from "../config/logger";
 import type { Paginated } from "../types";
 
@@ -21,22 +23,41 @@ interface ListOptions {
 
 export const executionService = {
   /**
-   * Run a collection for real: creates a RUNNING execution, spawns Newman
-   * against the target API, then persists the parsed results, the aggregate
-   * report and the generated HTML report path. If Newman itself fails to run,
-   * the execution is marked FAILED rather than left dangling.
+   * Run a collection for real: creates a RUNNING execution, spawns Newman on
+   * the collection's own Postman folders against the target API, then persists
+   * the parsed results, the aggregate report and the generated HTML report path.
+   * If Newman itself fails to run, the execution is marked FAILED rather than
+   * left dangling.
    */
   async run(collectionId: string): Promise<ExecutionWithGraph> {
     const collection = await collectionRepository.findById(collectionId);
     if (!collection) throw ApiError.notFound("Collection not found");
+    if (collection.folders.length === 0) {
+      throw ApiError.badRequest("This collection has no tests linked to it");
+    }
+    const { missing } = postmanService.resolve(collection.folders);
+    if (missing.length > 0) {
+      throw ApiError.badRequest(`Not found in the Postman file: ${missing.join(", ")}`);
+    }
 
-    const execution = await executionRepository.create(collectionId);
+    const runToken = testRuns.start(collectionId);
+    try {
+      return await this.execute(collection, runToken);
+    } finally {
+      testRuns.finish(runToken);
+    }
+  },
+
+  async execute(collection: Collection, runToken: string): Promise<ExecutionWithGraph> {
+    const execution = await executionRepository.create(collection.id);
     logService.record("EXECUTION", `Run started for "${collection.name}"`);
 
     try {
       const run = await newmanService.run({
         runId: execution.id,
         collectionName: collection.name,
+        folders: collection.folders,
+        runToken,
       });
 
       const results: Prisma.RequestResultCreateManyInput[] = run.results.map((r) => ({

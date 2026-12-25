@@ -16,7 +16,7 @@ export const collectionController = {
   }),
 
   getById: asyncHandler(async (req: Request, res: Response) => {
-    const collection = await collectionService.getById(req.params.id);
+    const collection = await collectionService.getDetail(req.params.id);
     sendSuccess(res, collection);
   }),
 

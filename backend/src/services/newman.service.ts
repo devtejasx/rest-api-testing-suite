@@ -31,8 +31,13 @@ export interface NewmanRunResult {
 
 interface RunOptions {
   runId: string;
+  folders: string[]; // Postman folders to run
+  runToken: string; // marks this run's requests, see utils/testRuns
   collectionName?: string;
 }
+
+/** Stop a run that hangs, so its collection does not stay locked as "running". */
+const RUN_TIMEOUT_MS = 120_000;
 
 /** Extract a readable endpoint from a Newman execution's request url. */
 function endpointOf(request: unknown): string {
@@ -46,12 +51,12 @@ function endpointOf(request: unknown): string {
 
 /**
  * Newman runner. Spawns the Newman CLI (via node so it works cross-platform
- * and in the Docker image), runs the configured Postman collection against the
- * target API, and parses the JSON reporter output into a normalized result.
+ * and in the Docker image), runs the given folders of the Postman file against
+ * the target API, and parses the JSON reporter output into a normalized result.
  * An HTML report (htmlextra) is written alongside for Feature 6.
  */
 export const newmanService = {
-  async run({ runId, collectionName }: RunOptions): Promise<NewmanRunResult> {
+  async run({ runId, collectionName, folders, runToken }: RunOptions): Promise<NewmanRunResult> {
     const collection = path.resolve(env.POSTMAN_COLLECTION_PATH);
     const environment = path.resolve(env.POSTMAN_ENV_PATH);
     const reportsDir = path.resolve(env.REPORTS_DIR);
@@ -72,8 +77,16 @@ export const newmanService = {
       collection,
       "-e",
       environment,
+      ...folders.flatMap((folder) => ["--folder", folder]),
       "--env-var",
       `baseUrl=${env.NEWMAN_TARGET_URL}`,
+      "--env-var",
+      `runToken=${runToken}`,
+      // Log in as this server's own admin, whose password may not be the default.
+      "--env-var",
+      `adminEmail=${env.SEED_ADMIN_EMAIL}`,
+      "--env-var",
+      `adminPassword=${env.SEED_ADMIN_PASSWORD}`,
       "-r",
       "json,htmlextra",
       "--reporter-json-export",
@@ -82,12 +95,15 @@ export const newmanService = {
       htmlPath,
       "--reporter-htmlextra-title",
       collectionName ?? "REST API Testing Suite",
+      // HTML reports are public, so leave out headers and bodies (they hold
+      // login tokens and passwords).
+      "--reporter-htmlextra-skipSensitiveData",
     ];
 
     logger.info(`Newman run ${runId} starting → ${env.NEWMAN_TARGET_URL}`);
 
     const { code } = await new Promise<{ code: number | null }>((resolve, reject) => {
-      const child = spawn(process.execPath, args, { windowsHide: true });
+      const child = spawn(process.execPath, args, { windowsHide: true, timeout: RUN_TIMEOUT_MS });
       let stderr = "";
 
       child.stdout.on("data", (chunk: Buffer) => {
@@ -135,6 +151,7 @@ interface NewmanJsonReport {
     stats: { assertions: { total: number; failed: number } };
     timings: { started: number; completed: number; responseAverage?: number };
     executions: {
+      cursor: { ref: string }; // unique per step of the run
       item: { name: string };
       request: unknown;
       response?: { code?: number; responseTime?: number };
@@ -149,7 +166,11 @@ function parseReport(report: NewmanJsonReport, reportPath: string): NewmanRunRes
   const failed = stats.assertions.failed;
   const passed = Math.max(0, totalTests - failed);
 
-  const results: NewmanRequestResult[] = executions.map((exec) => {
+  // A request sent by a step's script (e.g. a login) makes Newman list that step
+  // twice, so keep one entry per step.
+  const steps = [...new Map(executions.map((e) => [e.cursor.ref, e])).values()];
+
+  const results: NewmanRequestResult[] = steps.map((exec) => {
     const failedAssertion = exec.assertions?.find((a) => a.error);
     return {
       name: exec.item?.name ?? "request",

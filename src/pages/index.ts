@@ -12,4 +12,5 @@ export { DockerPage } from "./DockerPage";
 export { SettingsPage } from "./SettingsPage";
 export { LoginPage } from "./LoginPage";
 export { LogsPage } from "./LogsPage";
+export { MyApisPage } from "./MyApisPage";
 export { NotFoundPage } from "./NotFoundPage";

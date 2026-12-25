@@ -81,6 +81,7 @@ export interface Collection {
   status: RunStatus;
   passRate: number; // 0-100
   tags: string[];
+  runnable: boolean; // false when no tests are linked to it
 }
 
 export interface ApiRequest {
@@ -88,14 +89,12 @@ export interface ApiRequest {
   name: string;
   method: HttpMethod;
   endpoint: string;
-  description: string;
   tests: string[]; // assertion descriptions
 }
 
 export interface CollectionFolder {
   id: string;
   name: string;
-  description: string;
   requests: ApiRequest[];
 }
 
@@ -108,44 +107,15 @@ export interface CollectionDetail extends Collection {
 /* Test execution                                                      */
 /* ------------------------------------------------------------------ */
 
-export type LogLevel = "info" | "success" | "error" | "warn";
-
-export interface ExecutionLog {
-  id: string;
-  timestamp: string;
-  level: LogLevel;
-  message: string;
-}
-
 export interface ExecutionRequestResult {
   id: string;
   name: string;
   method: HttpMethod;
   endpoint: string;
   status: RunStatus;
+  statusCode: number;
   responseTimeMs: number;
-  assertionsPassed: number;
-  assertionsFailed: number;
-}
-
-export interface ExecutionSummary {
-  passed: number;
-  failed: number;
-  skipped: number;
-  total: number;
-  durationMs: number;
-}
-
-export interface ExecutionState {
-  runId: string;
-  collectionId: string;
-  collectionName: string;
-  status: RunStatus;
-  progress: number; // 0-100
-  currentRequest: string | null;
-  summary: ExecutionSummary;
-  logs: ExecutionLog[];
-  requests: ExecutionRequestResult[];
+  error: string | null; // first failed check, if any
 }
 
 /** A persisted execution record returned by GET /executions. */
@@ -161,6 +131,35 @@ export interface ExecutionRecord {
   total: number;
   averageResponseTimeMs: number;
   requests: ExecutionRequestResult[];
+}
+
+/* ------------------------------------------------------------------ */
+/* My APIs                                                             */
+/* ------------------------------------------------------------------ */
+
+/** An API the signed-in user added, with the result of its latest check. */
+export interface UserApi {
+  id: string;
+  name: string;
+  url: string;
+  headerName: string | null; // set when an API key is saved
+  notes: string[]; // parts of an uploaded file that are not used
+  checks: { name: string; method: HttpMethod; url: string; expected: string }[];
+  lastRun: {
+    at: string;
+    passed: number;
+    failed: number;
+    requests: ExecutionRequestResult[];
+  } | null;
+}
+
+/** What the user enters to add an API. Only `url` or `postman` is needed. */
+export interface NewUserApi {
+  name?: string;
+  url?: string;
+  header?: { name: string; value: string };
+  checks?: { method: HttpMethod; path: string; expectStatus?: number; body?: string }[];
+  postman?: unknown; // the contents of a Postman collection file
 }
 
 /* ------------------------------------------------------------------ */
@@ -184,7 +183,6 @@ export interface AssertionResult {
   request: string;
   assertion: string;
   status: "passed" | "failed";
-  expected?: string;
   actual?: string;
 }
 

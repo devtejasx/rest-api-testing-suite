@@ -60,16 +60,28 @@ export interface ApiCollection {
   status: "RUNNING" | "SUCCESS" | "FAILED" | null;
   lastRun: string | null;
   passRate: number;
+  folders: string[];
+}
+
+/** GET /collections/:id also returns the requests, read from the Postman file. */
+export interface ApiCollectionDetail extends ApiCollection {
+  baseUrl: string;
+  testFolders: {
+    name: string;
+    requests: { name: string; method: string; endpoint: string; tests: string[] }[];
+  }[];
 }
 
 export interface ApiRequestResult {
   id: string;
   executionId: string;
+  name: string;
   endpoint: string;
   method: string;
   statusCode: number;
   responseTime: number;
   passed: boolean;
+  errorMessage: string | null;
 }
 
 export interface ApiExecution {

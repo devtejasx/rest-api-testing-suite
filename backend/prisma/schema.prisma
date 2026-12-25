@@ -20,8 +20,24 @@ model User {
   createdAt     DateTime       @default(now())
 
   refreshTokens RefreshToken[]
+  apis          UserApi[]
 
   @@map("users")
+}
+
+/// An API a user added to check. Only that user can see it.
+model UserApi {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  config    String // encrypted JSON (address, headers, checks): it can hold API keys
+  lastRun   Json? // result of the latest check
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_apis")
 }
 
 /// Hashed, rotatable refresh tokens (Feature 7).
@@ -46,6 +62,7 @@ model Collection {
   description   String      @default("")
   totalRequests Int         @default(0)
   totalTests    Int         @default(0)
+  folders       String[]    @default([]) // Postman folders this collection runs
   createdAt     DateTime    @default(now())
 
   executions    Execution[]

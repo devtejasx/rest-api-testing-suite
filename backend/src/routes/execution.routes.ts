@@ -7,6 +7,7 @@ import {
   listExecutionsQuerySchema,
 } from "../validators/execution.validator";
 import { idParamSchema } from "../validators/common.validator";
+import { rejectNestedRun } from "../utils/testRuns";
 
 const router = Router();
 
@@ -15,6 +16,7 @@ router.post(
   "/run",
   authenticate,
   authorize("ADMIN", "TESTER"),
+  rejectNestedRun,
   validate({ body: runExecutionSchema }),
   executionController.run,
 );

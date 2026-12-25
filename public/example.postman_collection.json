@@ -1,0 +1,29 @@
+{
+  "info": {
+    "name": "Small example",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "List posts",
+      "request": { "method": "GET", "url": "{{baseUrl}}/posts" },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));"] }
+        }
+      ]
+    },
+    {
+      "name": "Post that does not exist",
+      "request": { "method": "GET", "url": "{{baseUrl}}/posts/0" },
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('Status is 404', () => pm.response.to.have.status(404));"] }
+        }
+      ]
+    }
+  ],
+  "variable": [{ "key": "baseUrl", "value": "https://jsonplaceholder.typicode.com" }]
+}

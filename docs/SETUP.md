@@ -24,7 +24,7 @@ docker compose up --build
 - Swagger  → http://localhost:8080/api/docs
 - Login    → `admin@rats.dev` / `Admin@12345`
 
-Migrations and seeding run automatically on backend startup.
+Migrations run automatically on backend startup, and an empty database is seeded.
 
 ## Option B — Run locally for development
 
@@ -67,7 +67,7 @@ npm run dev                 # http://localhost:5173
 
 ```bash
 curl http://localhost:8080/api/health     # { "success": true, "data": { "status": "ok" } }
-npm run test:api                          # 23 requests, 69 assertions, 0 failures
+npm run test:api                          # 36 requests, 91 assertions, 0 failures
 ```
 
 ## Common tasks

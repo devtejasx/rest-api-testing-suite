@@ -157,7 +157,7 @@ export function CollectionsPage() {
                 collection={collection}
                 index={i}
                 onOpen={() => navigate(paths.collectionDetail(collection.id))}
-                onRun={() => navigate(paths.execution)}
+                onRun={() => navigate(paths.runCollection(collection.id))}
               />
             ))}
           </div>

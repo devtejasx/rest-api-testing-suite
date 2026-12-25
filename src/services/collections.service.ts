@@ -1,6 +1,6 @@
 import { apiGet } from "./axios";
 import { mapCollection, mapCollectionDetail } from "./mappers";
-import type { ApiCollection, ApiPaginated } from "./api.types";
+import type { ApiCollection, ApiCollectionDetail, ApiPaginated } from "./api.types";
 import type { Collection, CollectionDetail } from "@/types";
 
 /**
@@ -16,7 +16,7 @@ export const collectionsService = {
   },
 
   async getById(id: string): Promise<CollectionDetail> {
-    const collection = await apiGet<ApiCollection>(`/collections/${id}`);
+    const collection = await apiGet<ApiCollectionDetail>(`/collections/${id}`);
     return mapCollectionDetail(collection);
   },
 };

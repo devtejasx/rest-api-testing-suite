@@ -5,6 +5,7 @@
  */
 import type {
   ApiCollection,
+  ApiCollectionDetail,
   ApiDashboard,
   ApiDockerContainer,
   ApiExecution,
@@ -15,7 +16,6 @@ import type {
 import type {
   Collection,
   CollectionDetail,
-  CollectionFolder,
   DashboardData,
   DockerContainer,
   ExecutionRecord,
@@ -104,66 +104,25 @@ export function mapCollection(c: ApiCollection): Collection {
     status: mapExecStatus(c.status),
     passRate: c.passRate,
     tags: [],
+    runnable: c.folders.length > 0,
   };
 }
 
-/** Deterministic folder structure derived from a real collection. */
-function buildFolders(c: ApiCollection): CollectionFolder[] {
-  return [
-    {
-      id: `${c.id}-auth`,
-      name: "Authentication",
-      description: "Token acquisition required by protected routes.",
-      requests: [
-        {
-          id: `${c.id}-login`,
-          name: "Login",
-          method: "POST",
-          endpoint: "/auth/login",
-          description: "Authenticate and return an access token.",
-          tests: ["Status code is 200", "Response has accessToken"],
-        },
-      ],
-    },
-    {
-      id: `${c.id}-resources`,
-      name: "Resources",
-      description: `Primary endpoints for ${c.name}.`,
-      requests: [
-        {
-          id: `${c.id}-list`,
-          name: "List",
-          method: "GET",
-          endpoint: "/resources",
-          description: "Return a paginated list of resources.",
-          tests: ["Status code is 200", "Response is an array"],
-        },
-        {
-          id: `${c.id}-create`,
-          name: "Create",
-          method: "POST",
-          endpoint: "/resources",
-          description: "Create a new resource.",
-          tests: ["Status code is 201"],
-        },
-        {
-          id: `${c.id}-delete`,
-          name: "Delete",
-          method: "DELETE",
-          endpoint: "/resources/:id",
-          description: "Delete a resource by id.",
-          tests: ["Status code is 204"],
-        },
-      ],
-    },
-  ];
-}
-
-export function mapCollectionDetail(c: ApiCollection): CollectionDetail {
+export function mapCollectionDetail(c: ApiCollectionDetail): CollectionDetail {
   return {
     ...mapCollection(c),
-    baseUrl: "https://api.example.com/v1",
-    folders: buildFolders(c),
+    baseUrl: c.baseUrl,
+    folders: c.testFolders.map((folder) => ({
+      id: folder.name,
+      name: folder.name,
+      requests: folder.requests.map((req) => ({
+        id: `${folder.name}/${req.name}`,
+        name: req.name,
+        method: asMethod(req.method),
+        endpoint: req.endpoint,
+        tests: req.tests,
+      })),
+    })),
   };
 }
 
@@ -202,21 +161,20 @@ export function mapReportDetail(r: ApiReport): ReportDetail {
     skipped: 0,
     assertions: results.map((res) => ({
       id: `as_${res.id}`,
-      request: `${res.method} ${res.endpoint}`,
-      assertion: "Status code is < 400",
+      request: res.name || `${res.method} ${res.endpoint}`,
+      assertion: res.errorMessage ?? (res.passed ? "All checks passed" : "Check failed"),
       status: res.passed ? "passed" : "failed",
-      expected: "< 400",
       actual: String(res.statusCode),
     })),
     failedRequests: results
       .filter((res) => !res.passed)
       .map((res) => ({
         id: `fr_${res.id}`,
-        name: res.endpoint,
+        name: res.name || res.endpoint,
         method: asMethod(res.method),
         endpoint: res.endpoint,
         statusCode: res.statusCode,
-        error: `Assertion failed — expected status < 400 but got ${res.statusCode}.`,
+        error: res.errorMessage ?? `Check failed (status ${res.statusCode})`,
         responseTimeMs: res.responseTime,
       })),
     responseTimes,
@@ -228,13 +186,13 @@ export function mapReportDetail(r: ApiReport): ReportDetail {
 function mapRequestResult(res: ApiRequestResult): ExecutionRequestResult {
   return {
     id: res.id,
-    name: res.endpoint,
+    name: res.name || res.endpoint,
     method: asMethod(res.method),
     endpoint: res.endpoint,
     status: res.passed ? "passed" : "failed",
+    statusCode: res.statusCode,
     responseTimeMs: res.responseTime,
-    assertionsPassed: res.passed ? 1 : 0,
-    assertionsFailed: res.passed ? 0 : 1,
+    error: res.errorMessage,
   };
 }
 

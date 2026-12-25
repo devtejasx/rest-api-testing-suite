@@ -11,7 +11,7 @@ APIs for:
 
 - **Auth** — register / login with JWT + bcrypt, protected routes.
 - **Collections** — CRUD for Postman-style collections.
-- **Executions** — run a collection (simulated Newman run) and query history.
+- **Executions** — run a collection's own Postman folders with Newman and query history.
 - **Reports** — pass/fail counts, average response time, execution summaries.
 - **Dashboard** — aggregated metrics computed from the database.
 - **Docker** & **GitHub Actions** — mocked infrastructure status (ready to be
@@ -106,7 +106,7 @@ npm run prisma:generate   # generate the Prisma client
 ## Run with Docker (recommended)
 
 Brings up PostgreSQL + the backend. The backend waits for Postgres to become
-healthy, pushes the Prisma schema, seeds the database, then starts.
+healthy, applies migrations, seeds the database if it is empty, then starts.
 
 ```bash
 cd backend
@@ -147,7 +147,9 @@ npm run prisma:studio    # open Prisma Studio
 npm run seed
 ```
 
-Inserts: **1 admin user, 5 collections, 20 executions, 100 request results, 20 reports.**
+Fills an **empty** database with 3 users, 5 collections and 20 made-up past
+executions. A database that already has data is left alone. To delete everything
+and seed again, run `npm run seed:reset`.
 
 ## API Endpoints
 

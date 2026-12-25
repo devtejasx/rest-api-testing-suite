@@ -13,6 +13,9 @@ const envSchema = z.object({
     .default("development"),
   PORT: z.coerce.number().int().positive().default(8080),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  // Number of proxies in front of the API. Without it, everyone behind a proxy
+  // shares one rate limit.
+  TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
 
   DATABASE_URL: z.string().url({ message: "DATABASE_URL must be a valid URL" }),
 
@@ -33,6 +36,13 @@ const envSchema = z.object({
   POSTMAN_ENV_PATH: z.string().default("./postman/REST-API-Testing.postman_environment.json"),
   REPORTS_DIR: z.string().default("./reports"),
   NEWMAN_TARGET_URL: z.string().default("http://localhost:8080/api"),
+
+  // Let users check APIs on localhost and private networks. Keep this off on a
+  // public server, where it would give strangers a way into its own network.
+  ALLOW_PRIVATE_APIS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 });
 
 const parsed = envSchema.safeParse(process.env);

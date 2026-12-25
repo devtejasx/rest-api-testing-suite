@@ -10,6 +10,7 @@ import {
   ExecutionsPage,
   LoginPage,
   LogsPage,
+  MyApisPage,
   NotFoundPage,
   ReportDetailPage,
   ReportsPage,
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
     element: <DashboardLayout />,
     children: [
       { index: true, element: <DashboardPage /> },
+      { path: paths.myApis, element: <MyApisPage /> },
       { path: paths.collections, element: <CollectionsPage /> },
       { path: paths.collectionDetail(), element: <CollectionDetailPage /> },
       { path: paths.execution, element: <TestExecutionPage /> },

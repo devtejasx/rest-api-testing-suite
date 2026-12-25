@@ -21,8 +21,8 @@ done
 echo "✅ PostgreSQL is up — applying migrations"
 npx prisma migrate deploy
 
-echo "🌱 Seeding database"
-node dist/seed/run.js || echo "⚠️  Seed step failed or already applied — continuing"
+echo "🌱 Seeding database (only if it is empty)"
+node dist/seed/run.js || echo "⚠️  Seed step failed — continuing"
 
 echo "🚀 Starting server"
 exec "$@"

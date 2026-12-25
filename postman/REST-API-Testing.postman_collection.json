@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b3f1c2d4-5e6a-47b8-9c0d-1a2b3c4d5e6f",
     "name": "REST API Testing Suite",
-    "description": "Automated API tests for the REST API Testing Suite backend. Uses {{baseUrl}} and {{jwtToken}} environment variables. Run top-to-bottom: Authentication logs in and captures the JWT, Collections captures a collectionId, and later folders reuse those variables.",
+    "description": "Automated API tests for the REST API Testing Suite backend. Uses {{baseUrl}} and {{jwtToken}} environment variables. Run top-to-bottom: Authentication logs in and captures the JWT, Collections captures a collectionId, and later folders reuse those variables. Each folder can also run on its own, which is how the dashboard runs them. The exception is Trigger Run: it starts a dashboard run, so no dashboard collection should include it.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -266,7 +266,9 @@
                   "const j = pm.response.json();",
                   "pm.test('paginated shape', () => { pm.expect(j.data.items).to.be.an('array'); pm.expect(j.data.total).to.be.a('number'); pm.expect(j.data.page).to.be.a('number'); });",
                   "pm.test('items have required fields', () => { if (j.data.items.length) { const c = j.data.items[0]; pm.expect(c).to.have.property('id'); pm.expect(c).to.have.property('name'); pm.expect(c).to.have.property('totalRequests'); pm.expect(c).to.have.property('passRate'); } });",
-                  "if (j.data.items.length) pm.collectionVariables.set('collectionId', j.data.items[0].id);"
+                  "if (j.data.items.length) pm.collectionVariables.set('collectionId', j.data.items[0].id);",
+                  "const runnable = j.data.items.find((c) => c.folders.includes('Health')) || j.data.items.find((c) => c.folders.length);",
+                  "if (runnable) pm.collectionVariables.set('runnableCollectionId', runnable.id);"
                 ]
               }
             }
@@ -541,10 +543,31 @@
             }
           }
         }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Log in first when this folder runs without the Authentication folder.",
+              "if (!pm.collectionVariables.get('jwtToken') && !pm.environment.get('jwtToken')) {",
+              "  pm.sendRequest({",
+              "    url: pm.variables.get('baseUrl') + '/auth/login',",
+              "    method: 'POST',",
+              "    header: { 'Content-Type': 'application/json', 'X-Test-Run': pm.environment.get('runToken') || '' },",
+              "    body: { mode: 'raw', raw: JSON.stringify({ email: pm.variables.get('adminEmail'), password: pm.variables.get('adminPassword') }) },",
+              "  }, (err, res) => {",
+              "    if (!err && res.code === 200) pm.environment.set('jwtToken', res.json().data.token);",
+              "  });",
+              "}"
+            ]
+          }
+        }
       ]
     },
     {
-      "name": "Executions",
+      "name": "Trigger Run",
       "item": [
         {
           "name": "Run Execution (auth)",
@@ -556,7 +579,7 @@
                 "exec": [
                   "pm.test('status is 201', () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
-                  "pm.test('execution shape', () => { pm.expect(j.data.id).to.be.a('string'); pm.expect(['SUCCESS','FAILED']).to.include(j.data.status); pm.expect(j.data.results).to.be.an('array'); pm.expect(j.data.report).to.be.an('object'); });",
+                  "pm.test('run passed and returned its results', () => { pm.expect(j.data.id).to.be.a('string'); pm.expect(j.data.status).to.eql('SUCCESS'); pm.expect(j.data.results).to.be.an('array').that.is.not.empty; pm.expect(j.data.report).to.be.an('object'); });",
                   "pm.collectionVariables.set('executionId', j.data.id);"
                 ]
               }
@@ -576,7 +599,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"collectionId\": \"{{collectionId}}\"\n}"
+              "raw": "{\n  \"collectionId\": \"{{runnableCollectionId}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/executions/run",
@@ -589,7 +612,12 @@
               ]
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Executions",
+      "item": [
         {
           "name": "List Executions",
           "event": [
@@ -893,6 +921,34 @@
               "path": [
                 "auth",
                 "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logs without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logs need an admin login (401)', () => pm.response.to.have.status(401));",
+                  "pm.test('error envelope', () => pm.expect(pm.response.json().success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs"
               ]
             }
           }
@@ -1326,6 +1382,10 @@
       "value": ""
     },
     {
+      "key": "runnableCollectionId",
+      "value": ""
+    },
+    {
       "key": "newCollectionId",
       "value": ""
     },
@@ -1340,6 +1400,19 @@
     {
       "key": "regEmail",
       "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Set by the dashboard. Lets the API recognise requests made by one of its own test runs.",
+          "const runToken = pm.environment.get('runToken');",
+          "if (runToken) pm.request.headers.upsert({ key: 'X-Test-Run', value: runToken });"
+        ]
+      }
     }
   ]
 }

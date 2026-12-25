@@ -1,5 +1,8 @@
 import type { HttpMethod, RunStatus, HealthStatus } from "@/types";
 
+/** True on the public demo site, which is built with VITE_DEMO=true. */
+export const IS_DEMO = import.meta.env.VITE_DEMO === "true";
+
 /** Tailwind class fragments for HTTP method badges. */
 export const METHOD_STYLES: Record<HttpMethod, string> = {
   GET: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",

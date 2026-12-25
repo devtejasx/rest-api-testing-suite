@@ -98,6 +98,7 @@ apiClient.interceptors.response.use(
     }
 
     const message =
+      error?.response?.data?.errors?.[0]?.message ?? // says which field is wrong
       error?.response?.data?.message ??
       error?.message ??
       "Request failed. Is the backend running?";
@@ -109,6 +110,11 @@ apiClient.interceptors.response.use(
 export async function apiGet<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
   const res = await apiClient.get<ApiEnvelope<T>>(url, config);
   return res.data.data;
+}
+
+/** DELETE a resource. */
+export async function apiDelete(url: string): Promise<void> {
+  await apiClient.delete(url);
 }
 
 /** POST a resource and unwrap the `{ success, data }` envelope. */

@@ -8,5 +8,6 @@ export const queryKeys = {
   executions: ["executions"] as const,
   execution: (id: string) => ["executions", id] as const,
   workflows: ["cicd", "workflows"] as const,
+  myApis: (userId: string) => ["my-apis", userId] as const,
   containers: ["docker", "containers"] as const,
 };

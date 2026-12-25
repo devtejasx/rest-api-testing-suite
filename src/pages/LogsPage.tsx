@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ScrollText } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Lock, ScrollText } from "lucide-react";
 import {
   DataTable,
   EmptyState,
@@ -11,7 +12,9 @@ import {
   type Column,
 } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import { useLogs } from "@/hooks/useLogs";
+import { paths } from "@/routes/paths";
 import { formatDateTime, formatRelativeTime } from "@/utils/format";
 import type { LogEntry } from "@/services/logs.service";
 
@@ -41,7 +44,10 @@ export function LogsPage() {
   const [type, setType] = useState("all");
   const [level, setLevel] = useState("all");
   const [search, setSearch] = useState("");
-  const { data, isLoading, isError, refetch } = useLogs({ type, level });
+  const navigate = useNavigate();
+  const { hasRole } = useAuth();
+  const isAdmin = hasRole("ADMIN");
+  const { data, isLoading, isError, refetch } = useLogs({ type, level }, isAdmin);
 
   const filtered = useMemo(() => {
     if (!data) return [];
@@ -85,12 +91,30 @@ export function LogsPage() {
     },
   ];
 
+  const header = (
+    <PageHeader
+      title="Logs"
+      description="API requests, authentication, executions and errors — persisted to the database."
+    />
+  );
+
+  if (!isAdmin) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <EmptyState
+          icon={Lock}
+          title="Only admins can see logs"
+          description="Logs include user email addresses. Sign in with an admin account to view them."
+          action={{ label: "Sign in", onClick: () => navigate(paths.login) }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Logs"
-        description="API requests, authentication, executions and errors — persisted to the database."
-      />
+      {header}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <SearchBar

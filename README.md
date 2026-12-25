@@ -7,7 +7,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?logo=prisma&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Newman](https://img.shields.io/badge/Newman-69%20assertions%20passing-F6C915?logo=postman&logoColor=black)
+![Newman](https://img.shields.io/badge/Newman-91%20assertions%20passing-F6C915?logo=postman&logoColor=black)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 A full-stack, production-quality SaaS dashboard for managing and monitoring
@@ -18,6 +18,8 @@ test suite and CI. The UI is inspired by Vercel, GitHub, Postman and Railway.
 - **Backend** — Node.js · Express · TypeScript · PostgreSQL · Prisma · JWT · Zod · Winston · Swagger
 - **Quality** — Postman collection + Newman (CLI/HTML/JUnit) + GitHub Actions
 - **Ops** — Docker + docker-compose (Postgres + backend + frontend)
+
+**[Try the live demo](https://rest-api-testing-suite.vercel.app)**. Sign in with the **Tester** button to start real test runs.
 
 ---
 
@@ -39,6 +41,7 @@ error and empty states throughout.
 | [docs/TESTING.md](docs/TESTING.md) | Postman/Newman testing strategy |
 | [docs/DOCKER.md](docs/DOCKER.md) | Docker workflow and commands |
 | [docs/CICD.md](docs/CICD.md) | CI/CD pipeline explained |
+| [docs/DEMO.md](docs/DEMO.md) | How the public demo is hosted and updated |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution + architecture rules |
 | [INTEGRATION.md](INTEGRATION.md) | How the frontend and backend connect |
 
@@ -163,8 +166,17 @@ cd backend
 npm run seed
 ```
 
-Inserts **1 admin user, 5 collections, 20 executions, 100 request results, 20
-reports**. Admin login: `admin@rats.dev` / `Admin@12345`.
+Fills an **empty** database with 3 users (Admin, Tester, Viewer), 5 collections
+and 20 made-up past executions, so the charts have something to show. If the
+database already has data, nothing changes. Admin login: `admin@rats.dev` /
+`Admin@12345`.
+
+To delete everything and start again:
+
+```bash
+npm run seed:reset                                               # local
+docker compose exec backend node dist/seed/run.js --reset        # Docker
+```
 
 ## Running Locally (without Docker)
 
@@ -192,17 +204,46 @@ documents every endpoint. Key routes (base `…/api`, also mounted at `…/api/v
 | GET    | `/dashboard`         | —    | Aggregated metrics + charts|
 | GET    | `/collections`       | —    | List (search/paginate)     |
 | GET/POST/PUT/DELETE | `/collections/:id` | writes: ✅ | CRUD          |
-| POST   | `/executions/run`    | ✅   | Run a collection           |
+| POST   | `/executions/run`    | Admin, Tester | Run a collection  |
 | GET    | `/executions[/:id]`  | —    | Execution history          |
 | GET    | `/reports[/:id]`     | —    | Reports + details          |
-| GET    | `/logs`              | —    | Application log stream     |
+| GET    | `/logs`              | Admin | Application log stream    |
+| GET    | `/my-apis`           | Signed in | Your own APIs         |
+| POST   | `/my-apis`           | Signed in | Add an API to check   |
+| POST   | `/my-apis/:id/run`   | Signed in | Check it now          |
+| DELETE | `/my-apis/:id`       | Signed in | Delete it             |
 | GET    | `/docker`, `/github` | —    | Infra status (mocked)      |
+
+### Running collections
+
+Each collection is linked to one or more folders of the Postman file through its
+`folders` field, and runs only those. **Test Execution** in the dashboard (or
+`POST /executions/run`) starts a real Newman run against the live API and saves
+the results. A run cannot start another run, and a collection cannot run twice at
+the same time; both return `409`.
+
+### Check your own API
+
+Anyone who creates an account can add their own API on the **My APIs** page and
+check whether it works. There are two ways:
+
+- **Web address:** enter only the address. It passes if it answers with a
+  success code. Specific requests and expected status codes can be added.
+- **Postman file:** upload an exported collection. A small one to start from is
+  [`public/example.postman_collection.json`](public/example.postman_collection.json).
+  Status-code and response-time checks are used. Scripts are never run, because
+  they are a stranger's code, and the page lists whatever was left out.
+
+Each user sees only their own APIs (up to 10), and saved keys are encrypted with
+`JWT_SECRET`. Private addresses such as `localhost` are refused, so the server
+can't be used to reach its own network. To check APIs on your own computer, set
+`ALLOW_PRIVATE_APIS=true` in `backend/.env`. Never do that on a public server.
 
 ### Logs
 
 Every API response, login, execution and server-side error is persisted to a
 `logs` table and exposed read-only at `GET /logs`, which the **Log Viewer** page
-consumes:
+consumes. Entries include user emails, so only Admins can read them:
 
 | Query param | Values                                            | Default |
 | ----------- | ------------------------------------------------- | ------- |
@@ -231,8 +272,8 @@ Latest Newman run against the dockerized backend:
 
 | Metric              | Result |
 | ------------------- | ------ |
-| Requests            | 23     |
-| Assertions          | 69     |
+| Requests            | 36     |
+| Assertions          | 91     |
 | Failures            | **0**  |
 | Avg. response time  | ~22ms  |
 
@@ -256,7 +297,9 @@ act -j api-tests            # requires Docker + act
 
 - **Backend + DB** — deploy `backend/` via its Dockerfile to any container host
   (Railway, Render, Fly.io, ECS). Provide `DATABASE_URL`, `JWT_SECRET`,
-  `CORS_ORIGIN`; the entrypoint applies migrations and seeds on boot.
+  `CORS_ORIGIN`; the entrypoint applies migrations on boot and seeds the
+  database if it is empty. Collections need the `postman/` folder mounted at
+  `/app/postman`, as in `docker-compose.yml`.
 - **Frontend** — the root Dockerfile builds a static nginx image; or deploy
   `dist/` to any static host (Vercel/Netlify). Set `VITE_API_BASE_URL` to the
   deployed backend.

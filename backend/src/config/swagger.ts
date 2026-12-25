@@ -20,6 +20,7 @@ export const openApiSpec = {
     { name: "Executions" },
     { name: "Reports" },
     { name: "Dashboard" },
+    { name: "My APIs" },
     { name: "Infrastructure" },
     { name: "Health" },
   ],
@@ -61,10 +62,45 @@ export const openApiSpec = {
         type: "object",
         required: ["name"],
         properties: {
-          name: { type: "string", example: "Users API" },
-          description: { type: "string", example: "CRUD for users" },
-          totalRequests: { type: "integer", example: 24 },
-          totalTests: { type: "integer", example: 68 },
+          name: { type: "string", example: "Authentication" },
+          description: { type: "string", example: "Register, log in and read the profile" },
+          folders: {
+            type: "array",
+            items: { type: "string" },
+            description: "Folders of the Postman file this collection runs. Request and test counts are taken from them.",
+            example: ["Authentication"],
+          },
+          totalRequests: { type: "integer", description: "Ignored when folders are given", example: 5 },
+          totalTests: { type: "integer", description: "Ignored when folders are given", example: 19 },
+        },
+      },
+      UserApiInput: {
+        type: "object",
+        description: "Only `url` or `postman` is needed.",
+        properties: {
+          url: { type: "string", example: "https://jsonplaceholder.typicode.com" },
+          name: { type: "string", example: "My API" },
+          header: {
+            type: "object",
+            description: "API key. Stored encrypted and never returned.",
+            properties: {
+              name: { type: "string", example: "Authorization" },
+              value: { type: "string", example: "Bearer your-key" },
+            },
+          },
+          checks: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                method: { type: "string", example: "GET" },
+                path: { type: "string", example: "/posts/1" },
+                expectStatus: { type: "integer", description: "Any 2xx when left out", example: 200 },
+                body: { type: "string" },
+              },
+            },
+          },
+          postman: { type: "object", description: "Contents of a Postman collection file" },
         },
       },
       RunExecutionInput: {
@@ -190,7 +226,12 @@ export const openApiSpec = {
             "application/json": { schema: { $ref: "#/components/schemas/RunExecutionInput" } },
           },
         },
-        responses: { "201": { description: "Execution completed" }, "404": { description: "Collection not found" } },
+        responses: {
+          "201": { description: "Execution completed" },
+          "400": { description: "The collection has no tests linked to it" },
+          "404": { description: "Collection not found" },
+          "409": { description: "Already running, or requested from inside a test run" },
+        },
       },
     },
     "/executions": {
@@ -232,6 +273,50 @@ export const openApiSpec = {
         tags: ["Dashboard"],
         summary: "Aggregated dashboard metrics",
         responses: { "200": { description: "Overview" } },
+      },
+    },
+    "/my-apis": {
+      get: {
+        tags: ["My APIs"],
+        summary: "List your own APIs with their latest result",
+        responses: { "200": { description: "Your APIs" }, "401": { description: "Unauthorized" } },
+      },
+      post: {
+        tags: ["My APIs"],
+        summary: "Add an API to check",
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { $ref: "#/components/schemas/UserApiInput" } } },
+        },
+        responses: { "201": { description: "Added" }, "400": { description: "Can't be checked" } },
+      },
+    },
+    "/my-apis/{id}/run": {
+      post: {
+        tags: ["My APIs"],
+        summary: "Check one of your APIs now",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        responses: {
+          "200": { description: "The API with its results" },
+          "404": { description: "Not found, or not yours" },
+          "409": { description: "Another check is still running" },
+          "429": { description: "More than 30 checks in 15 minutes" },
+        },
+      },
+    },
+    "/my-apis/{id}": {
+      delete: {
+        tags: ["My APIs"],
+        summary: "Delete one of your APIs",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        responses: { "200": { description: "Deleted" }, "404": { description: "Not found, or not yours" } },
+      },
+    },
+    "/logs": {
+      get: {
+        tags: ["Infrastructure"],
+        summary: "Application logs (Admin only)",
+        responses: { "200": { description: "Paginated logs" }, "403": { description: "Not an Admin" } },
       },
     },
     "/docker": {

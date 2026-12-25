@@ -145,9 +145,8 @@ export function ReportDetailPage() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Request</TableHead>
-                <TableHead>Assertion</TableHead>
-                <TableHead>Expected</TableHead>
-                <TableHead>Actual</TableHead>
+                <TableHead>Outcome</TableHead>
+                <TableHead>Status code</TableHead>
                 <TableHead className="text-right">Result</TableHead>
               </TableRow>
             </TableHeader>
@@ -156,9 +155,6 @@ export function ReportDetailPage() {
                 <TableRow key={a.id}>
                   <TableCell className="font-medium">{a.request}</TableCell>
                   <TableCell className="text-muted-foreground">{a.assertion}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {a.expected ?? "—"}
-                  </TableCell>
                   <TableCell className="font-mono text-xs">
                     {a.status === "failed" ? (
                       <span className="text-rose-400">{a.actual ?? "—"}</span>

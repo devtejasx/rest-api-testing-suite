@@ -3,6 +3,7 @@ export { StatCard } from "./StatCard";
 export { ChartCard } from "./ChartCard";
 export { StatusBadge } from "./StatusBadge";
 export { MethodBadge } from "./MethodBadge";
+export { RequestRow } from "./RequestRow";
 export { SearchBar } from "./SearchBar";
 export { FilterDropdown } from "./FilterDropdown";
 export type { FilterOption } from "./FilterDropdown";

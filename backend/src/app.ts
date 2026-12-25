@@ -2,7 +2,7 @@ import express, { type Application } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
-import { corsOrigins } from "./config/env";
+import { corsOrigins, env } from "./config/env";
 import { openApiSpec } from "./config/swagger";
 import { httpLogger, requestId, dbRequestLogger } from "./middleware/requestLogger";
 import { apiLimiter } from "./middleware/rateLimiter";
@@ -13,6 +13,7 @@ import routes from "./routes";
 /** Build and configure the Express application. */
 export function createApp(): Application {
   const app = express();
+  app.set("trust proxy", env.TRUST_PROXY);
 
   // Security headers.
   app.use(helmet());
